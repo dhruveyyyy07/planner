@@ -54,7 +54,7 @@ window.plannerPush = function (sb, uid) {
   document.body.appendChild(button('rem'));
   var sheet = document.getElementById('msheet');
   if (sheet) {
-    var add = function () { if (!sheet.querySelector('[data-rem]')) { var b = button(); b.setAttribute('data-rem', ''); sheet.appendChild(b); } };
+    var add = function () { if (!sheet.querySelector('[data-rem]')) { var b = button(); b.setAttribute('data-rem', ''); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span>Reminders</span>'; sheet.appendChild(b); } };
     new MutationObserver(add).observe(sheet, { childList: true }); add();
   }
 };
