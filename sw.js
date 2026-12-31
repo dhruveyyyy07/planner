@@ -7,3 +7,11 @@ self.addEventListener('fetch', e => {
     .then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })
     .catch(() => c.match(e.request, { ignoreSearch: true }))));
 });
+self.addEventListener('push', e => {
+  const n = e.data.json();
+  e.waitUntil(self.registration.showNotification(n.title, { body: n.body, tag: n.key, icon: 'icon-192.png' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window' }).then(w => w.length ? w[0].focus() : clients.openWindow('./')));
+});

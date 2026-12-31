@@ -15,8 +15,6 @@
   }
   var last = localStorage.getItem('planner.synced') || '', seen = localStorage.getItem('planner.remote') || '', timer = 0, busy = false, again = false;
   function local() { return JSON.stringify(S.get()); }
-  // last: this device's data at the last sync. seen: the cloud copy at the last sync.
-  // They are kept apart because loading a copy can reorder it without changing anything.
   function mark(mine, cloud) { last = mine; seen = cloud; localStorage.setItem('planner.synced', mine); localStorage.setItem('planner.remote', cloud); }
   async function sync() {
     if (busy) { again = true; return; }
@@ -44,9 +42,13 @@
   out.onclick = async function () {
     await sync();
     if (S.get().profile.setup && local() !== last) return A.toast('Not synced yet. Go online before logging out.');
+    if (window.plannerPushOff) await window.plannerPushOff();
     await sb.auth.signOut(); clearLocal(); localStorage.removeItem('planner.owner'); location.reload();
   };
   document.body.appendChild(out);
+  var script = document.createElement('script'); script.src = 'push.js';
+  script.onload = function () { window.plannerPush(sb, uid); };
+  document.body.appendChild(script);
   sync();
 
   function clearLocal() { ['ambitiousPlanner.v2', 'ambitiousPlanner.v2.reminded', 'planner.synced', 'planner.remote'].forEach(function (k) { localStorage.removeItem(k); }); }
