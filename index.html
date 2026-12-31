@@ -6989,5 +6989,48 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
+<style>
+#mbar, #msheet { display: none; }
+@media (max-width: 760px) {
+  .rail { visibility: hidden; }
+  #logout { display: none; }
+  #mbar, #msheet.open { position: fixed; left: .7rem; right: .7rem; display: grid; z-index: 45; background: rgba(16,18,34,.96); border: 1px solid rgba(255,255,255,.12); border-radius: 1.4rem; padding: .35rem; }
+  #mbar { bottom: 0; left: 0 !important; right: 0 !important; border-radius: 1.4rem 1.4rem 0 0 !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem) !important; background: #101222 !important; grid-template-columns: repeat(5, 1fr); }
+  #msheet.open { bottom: calc(env(safe-area-inset-bottom, 0px) + 5.2rem); grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+  #mbar button, #msheet button { display: flex; flex-direction: column; align-items: center; gap: .25rem; min-height: 3.4rem; justify-content: center; background: none; border: 0; border-radius: 1rem; color: #b9bccb; font: inherit; font-size: .75rem; }
+  #mbar svg, #msheet svg { width: 1.35rem; height: 1.35rem; }
+  #mbar button.on, #msheet button.on { background: rgba(255,196,107,.16); color: #ffc46b; }
+}
+</style>
+<script>
+(function () {
+  var main = ['today', 'week', 'habits', 'focus'], rail = document.querySelector('.rail');
+  if (!rail) return;
+  var bar = document.createElement('nav'), sheet = document.createElement('div');
+  bar.id = 'mbar'; sheet.id = 'msheet'; document.body.appendChild(sheet); document.body.appendChild(bar);
+  function real(v) { return document.querySelector('.rail button[data-view="' + v + '"]'); }
+  function isOn(b) { return b.getAttribute('aria-current') === 'page' || b.getAttribute('aria-selected') === 'true' || /(^| )(on|active)( |$)/.test(b.className); }
+  function draw() {
+    bar.textContent = ''; sheet.textContent = '';
+    var moreOn = false;
+    rail.querySelectorAll('button[data-view]').forEach(function (b) {
+      var v = b.getAttribute('data-view'), c = document.createElement('button'), top = main.indexOf(v) > -1;
+      c.type = 'button'; c.innerHTML = b.innerHTML;
+      if (isOn(b)) { c.className = 'on'; if (!top) moreOn = true; }
+      c.onclick = function () { sheet.classList.remove('open'); real(v).click(); setTimeout(draw, 50); };
+      (top ? bar : sheet).appendChild(c);
+    });
+    var out = document.getElementById('logout');
+    if (out) { var l = document.createElement('button'); l.type = 'button'; l.textContent = 'Log out'; l.onclick = function () { out.click(); }; sheet.appendChild(l); }
+    var more = document.createElement('button'); more.type = 'button'; more.className = moreOn ? 'on' : '';
+    more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span>';
+    more.onclick = function () { if (!sheet.classList.contains('open')) draw(); sheet.classList.toggle('open'); };
+    bar.appendChild(more);
+  }
+  draw();
+  new MutationObserver(function () { var open = sheet.classList.contains('open'); draw(); sheet.classList.toggle('open', open); }).observe(rail, { subtree: true, childList: true, attributes: true });
+  document.addEventListener('click', function (e) { if (!e.composedPath().some(function (n) { return n === bar || n === sheet; })) sheet.classList.remove('open'); });
+})();
+</script>
 </body>
 </html>
