@@ -13,23 +13,25 @@
     localStorage.setItem('planner.owner', uid);
     if (owner) return location.reload();
   }
-  var last = localStorage.getItem('planner.synced') || '', timer = 0, busy = false, again = false;
+  var last = localStorage.getItem('planner.synced') || '', seen = localStorage.getItem('planner.remote') || '', timer = 0, busy = false, again = false;
   function local() { return JSON.stringify(S.get()); }
-  function mark(j) { last = j; localStorage.setItem('planner.synced', j); }
+  // last: this device's data at the last sync. seen: the cloud copy at the last sync.
+  // They are kept apart because loading a copy can reorder it without changing anything.
+  function mark(mine, cloud) { last = mine; seen = cloud; localStorage.setItem('planner.synced', mine); localStorage.setItem('planner.remote', cloud); }
   async function sync() {
     if (busy) { again = true; return; }
     busy = true;
     var res = await sb.from('planners').select('data').eq('user_id', uid).maybeSingle();
     if (!res.error) {
       var remote = res.data ? res.data.data : '';
-      if (remote && remote !== last && remote !== local()) {
+      if (remote && remote !== seen && remote !== local()) {
         var fresh = !S.get().profile.setup;
-        mark(remote); S.importText(remote); mark(local());
+        S.importText(remote); mark(local(), remote);
         if (fresh) A.begin(); else A.render();
       } else if (S.get().profile.setup && (local() !== last || !remote)) {
         var j = local();
         var up = await sb.from('planners').upsert({ user_id: uid, data: j, updated_at: new Date().toISOString() });
-        if (!up.error) mark(j); else A.toast('Could not sync. Saved on this device.');
+        if (!up.error) mark(j, j); else A.toast('Could not sync. Saved on this device.');
       }
     }
     busy = false;
@@ -47,7 +49,7 @@
   document.body.appendChild(out);
   sync();
 
-  function clearLocal() { ['ambitiousPlanner.v2', 'ambitiousPlanner.v2.reminded', 'planner.synced'].forEach(function (k) { localStorage.removeItem(k); }); }
+  function clearLocal() { ['ambitiousPlanner.v2', 'ambitiousPlanner.v2.reminded', 'planner.synced', 'planner.remote'].forEach(function (k) { localStorage.removeItem(k); }); }
   function login() {
     var box = document.createElement('div'); box.id = 'login';
     box.innerHTML = '<div><h1>Planner 2027</h1><input id="lu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="lp" type="password" placeholder="Password (6+ characters)" autocomplete="current-password"><button class="go" id="li">Log in</button><button id="ls">Create account</button><p id="lm" role="alert"></p></div>';
